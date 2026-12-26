@@ -233,6 +233,10 @@ struct Index {
           preferType: this.preferType,
           title: {
             title: '上传故障日志'
+          },
+          onDisappear: () => {
+            this.errorType = ''
+            this.errorObject = ''
           }
         })
       }
@@ -295,6 +299,10 @@ struct Index {
           preferType: this.preferType,
           title: {
             title: '上传故障日志'
+          },
+          onDisappear: () => {
+            this.errorType = ''
+            this.errorObject = ''
           }
         })
       }
@@ -334,23 +342,23 @@ struct Index {
               }
             }
             if (exec) {
-              const wandAgent = await wantAgent.getWantAgent({
-                wants: [
-                  {
-                    bundleName: 'com.zhuzx.webdavhelper',
-                    abilityName: 'EntryAbility'
-                  }
-                ],
-                actionType: wantAgent.OperationType.START_ABILITY,
-                requestCode: 0,
-                wantAgentFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
-              })
               let taskLength = -1
               while (taskLength !== 0) {
                 const continuousTasks = await backgroundTaskManager.getAllContinuousTasks(this.context)
                 taskLength = continuousTasks.length
               }
               try {
+                const wandAgent = await wantAgent.getWantAgent({
+                  wants: [
+                    {
+                      bundleName: 'com.zhuzx.webdavhelper',
+                      abilityName: 'EntryAbility'
+                    }
+                  ],
+                  actionType: wantAgent.OperationType.START_ABILITY,
+                  requestCode: 0,
+                  wantAgentFlags: [wantAgent.WantAgentFlags.UPDATE_PRESENT_FLAG]
+                })
                 await backgroundTaskManager.startBackgroundRunning(this.context, ['dataTransfer'], wandAgent)
               } catch {
               }
@@ -382,27 +390,30 @@ struct Index {
             if (deviceInfo.deviceType === '2in1') {
               await quickBarManager.setProgressValue(this.context, progress, 100)
             }
-            await notificationManager.publish({
-              content: {
-                notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
-                systemLiveView: {
-                  typeCode: 8,
-                  title: '正在' + wz + '文件：' + processingTransferTask.name,
-                  text: '进度：' + progress + '% (' + getSizeString(processingTransferTask.transferredSize) + '/' +
-                    getSizeString(processingTransferTask.totalSize) + ')'
+            try {
+              await notificationManager.publish({
+                content: {
+                  notificationContentType: notificationManager.ContentType.NOTIFICATION_CONTENT_SYSTEM_LIVE_VIEW,
+                  systemLiveView: {
+                    typeCode: 8,
+                    title: '正在' + wz + '文件：' + processingTransferTask.name,
+                    text: '进度：' + progress + '% (' + getSizeString(processingTransferTask.transferredSize) + '/' +
+                      getSizeString(processingTransferTask.totalSize) + ')'
+                  }
+                },
+                id: continuousTasks[0].notificationId,
+                notificationSlotType: notificationManager.SlotType.LIVE_VIEW,
+                template: {
+                  name: 'downloadTemplate',
+                  data: {
+                    title: '正在' + wz + '文件，进度：' + progress + '%',
+                    fileName: processingTransferTask.name,
+                    progressValue: progress
+                  }
                 }
-              },
-              id: continuousTasks[0].notificationId,
-              notificationSlotType: notificationManager.SlotType.LIVE_VIEW,
-              template: {
-                name: 'downloadTemplate',
-                data: {
-                  title: '正在' + wz + '文件，进度：' + progress + '%',
-                  fileName: processingTransferTask.name,
-                  progressValue: progress
-                }
-              }
-            })
+              })
+            } catch {
+            }
           }
         }
       }, 1000)
